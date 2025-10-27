@@ -64,5 +64,59 @@ void main() {
         ],
       );
     });
+
+    group('CardsSearched', () {
+      final mockSearchedCards = [
+        const PokemonCard(id: '3', name: 'Bulbasaur', imageUrl: 'url3'),
+      ];
+
+      blocTest<PokemonCardBloc, PokemonCardState>(
+        'emits [initial, success] when search returns cards',
+        build: () {
+          when(
+            () => mockPokemonCardRepository.searchCards(name: 'bulb', page: 1),
+          ).thenAnswer((_) async => mockSearchedCards);
+          return PokemonCardBloc(
+            pokemonCardRepository: mockPokemonCardRepository,
+          );
+        },
+        act: (bloc) => bloc.add(const CardsSearched('bulb')),
+        wait: const Duration(milliseconds: 300),
+        expect: () => <PokemonCardState>[
+          const PokemonCardState(
+            status: PokemonCardStatus.initial,
+            cards: [],
+            hasReachedMax: false,
+          ),
+          PokemonCardState(
+            status: PokemonCardStatus.success,
+            cards: mockSearchedCards,
+            hasReachedMax: false,
+          ),
+        ],
+      );
+
+      blocTest<PokemonCardBloc, PokemonCardState>(
+        'emits [failure] when search throws an exception',
+        build: () {
+          when(
+            () => mockPokemonCardRepository.searchCards(name: 'bulb', page: 1),
+          ).thenThrow(Exception('oops'));
+          return PokemonCardBloc(
+            pokemonCardRepository: mockPokemonCardRepository,
+          );
+        },
+        act: (bloc) => bloc.add(const CardsSearched('bulb')),
+        wait: const Duration(milliseconds: 300),
+        expect: () => <PokemonCardState>[
+          const PokemonCardState(
+            status: PokemonCardStatus.initial,
+            cards: [],
+            hasReachedMax: false,
+          ),
+          const PokemonCardState(status: PokemonCardStatus.failure),
+        ],
+      );
+    });
   });
 }

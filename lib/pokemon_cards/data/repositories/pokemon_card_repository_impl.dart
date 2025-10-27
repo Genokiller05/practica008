@@ -63,4 +63,39 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
       throw Exception('Failed to load Pokémon card: ${e.message}');
     }
   }
+
+  @override
+  Future<List<PokemonCard>> searchCards({
+    required String name,
+    required int page,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '$_baseUrl/cards',
+        queryParameters: {
+          'q': 'name:$name*',
+          'page': page,
+          'pageSize': 20,
+          'orderBy': 'name',
+        },
+      );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final results = response.data['data'] as List;
+        final cards = results
+            .map(
+              (cardData) => PokemonCardModel.fromJson(
+                cardData as Map<String, dynamic>,
+              ).toEntity(),
+            )
+            .toList();
+        return cards;
+      } else {
+        throw Exception('Failed to load Pokémon cards');
+      }
+    } on DioException catch (e) {
+      // Manejar errores específicos de Dio (ej. problemas de red)
+      throw Exception('Failed to load Pokémon cards: ${e.message}');
+    }
+  }
 }

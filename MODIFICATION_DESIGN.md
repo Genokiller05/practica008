@@ -1,75 +1,109 @@
-# Diseño de Modificación: Mostrar HP y Tipo en la Vista de Detalles
+# Diseño de Modificación: Búsqueda de Cartas por Nombre
 
 ## 1. Visión General
 
-El objetivo de esta modificación es mejorar la pantalla de detalles de una carta de Pokémon (`CardDetailView`) para que muestre los Puntos de Vida (HP) y el Tipo/Supertipo de la carta, además de la imagen y el nombre que ya se muestran. Este cambio proporcionará información clave al usuario de un vistazo sin alterar la estructura principal ni la funcionalidad de la aplicación.
+Esta modificación introducirá una funcionalidad de búsqueda en la pantalla principal (`CardsView`) para permitir a los usuarios encontrar cartas de Pokémon por su nombre. Se añadirá un campo de texto en la `AppBar`. A medida que el usuario escriba, la aplicación consultará la API y mostrará los resultados relevantes, reemplazando la lista de cartas actual.
 
 ## 2. Análisis del Problema
 
-Actualmente, la vista de detalles, ubicada en `lib/pokemon_card_detail/view/card_detail_view.dart`, solo renderiza la imagen y el nombre de la carta. Sin embargo, el objeto de estado `state.card` (de tipo `PokemonCard`) que recibe la vista ya contiene los campos `hp` y `supertype`. La interfaz de usuario simplemente no los está utilizando, lo que resulta en una vista de detalles incompleta.
-
-El usuario ha confirmado que, aunque la lista principal (`CardListItem`) ya muestra esta información, la expectativa es que también esté presente y sea claramente visible en la pantalla de detalles al seleccionar una carta.
+Actualmente, la aplicación solo permite ver una lista paginada de todas las cartas de Pokémon. No existe un mecanismo para que los usuarios busquen una carta específica, lo que hace que la navegación sea ineficiente si se busca algo en particular. La solución propuesta sigue el patrón BLoC existente para gestionar el estado de la búsqueda y se integra con la capa de repositorio para obtener los datos de la API.
 
 ## 3. Alternativas Consideradas
 
-### Alternativa 1: No hacer cambios
-- **Descripción:** Dejar la vista de detalles como está.
-- **Pros:** No se requiere trabajo.
-- **Contras:** No cumple con los requisitos del usuario y deja la vista de detalles con información incompleta.
+### Alternativa 1: Búsqueda local
+- **Descripción:** Descargar una gran cantidad de cartas y realizar la búsqueda en el lado del cliente.
+- **Pros:** Búsquedas instantáneas después de la carga inicial.
+- **Contras:** Alto consumo de memoria y datos iniciales. No escala bien y los datos pueden quedar desactualizados.
 - **Decisión:** Rechazada.
 
-### Alternativa 2: Crear un diseño complejo con filas y columnas anidadas
-- **Descripción:** Reestructurar la vista para usar `Row` y `Column` para alinear las etiquetas y los valores de HP y Tipo de forma más elaborada.
-- **Pros:** Podría ofrecer un mayor control sobre el diseño.
-- **Contras:** Es más complejo de lo necesario y va en contra de la solicitud del usuario de realizar solo el cambio mínimo indispensable.
-- **Decisión:** Rechazada.
+### Alternativa 2: Búsqueda en la API con un botón de "Buscar"
+- **Descripción:** Añadir un `TextField` y un `IconButton` separado. La búsqueda solo se activa al pulsar el botón.
+- **Pros:** Menos llamadas a la API que una búsqueda en tiempo real.
+- **Contras:** Peor experiencia de usuario; no es tan fluida como la búsqueda "en vivo".
+- **Decisión:** Rechazada en favor de una experiencia más moderna.
 
-### Alternativa 3: Añadir widgets de texto simples (Enfoque Elegido)
-- **Descripción:** Agregar dos `Text` widgets adicionales dentro de la `Column` existente, justo debajo del nombre de la carta.
-- **Pros:**
-    - Cumple directamente con los requisitos del usuario.
-    - Es la solución más simple y rápida de implementar.
-    - Minimiza el riesgo de introducir errores al no alterar la lógica ni la estructura existente.
-    - Respeta la solicitud del usuario de un cambio enfocado.
-- **Contras:** Ninguno significativo para el alcance de esta tarea.
-- **Decisión:** Aceptada.
+### Alternativa 3: Búsqueda en la API en tiempo real (Enfoque Elegido)
+- **Descripción:** A medida que el usuario escribe en el `TextField`, se envía un evento al BLoC (con un *debounce* para evitar llamadas excesivas a la API). El BLoC obtiene los resultados y actualiza la UI.
+- **Pros:** Experiencia de usuario fluida y reactiva. Los resultados siempre están actualizados. Carga de datos eficiente.
+- **Contras:** Requiere un manejo cuidadoso de los eventos para no sobrecargar la API.
+- **Decisión:** Aceptada, ya que se alinea con las mejores prácticas modernas y el plan del usuario.
 
 ## 4. Diseño Detallado
 
-La modificación se llevará a cabo exclusivamente en el archivo `lib/pokemon_card_detail/view/card_detail_view.dart`.
+La implementación se dividirá en las tres capas principales de la arquitectura de la aplicación: **UI (Vista)**, **Lógica de Negocio (BLoC)** y **Datos (Repositorio)**.
 
-1.  **Localizar el Widget `Column`:** Dentro del `BlocBuilder`, en el caso `CardDetailStatus.success`, se encuentra una `Column` que contiene la imagen y el nombre de la carta.
-2.  **Añadir Widgets de Texto:** Se agregarán dos nuevos widgets `Text` después del `Text` que muestra `state.card!.name`.
-    - **Widget de HP:**
-        - Mostrará el texto "HP: " seguido del valor de `state.card!.hp`.
-        - Se usará el operador de anulación de nulos (`??`) para mostrar 'N/A' si el valor de `hp` es nulo, replicando el comportamiento de la lista (`'HP: ${state.card!.hp ?? 'N/A'}'`).
-        - Se le aplicará un estilo de texto coherente con la jerarquía visual, como `Theme.of(context).textTheme.titleMedium`.
-    - **Widget de Tipo:**
-        - Mostrará el texto "Tipo: " seguido del valor de `state.card!.supertype`.
-        - Se usará el operador `??` para mostrar 'Desconocido' si el valor es nulo (`'Tipo: ${state.card!.supertype ?? 'Desconocido'}'`).
-        - Se le aplicará el mismo estilo de texto que al HP para mantener la consistencia.
-3.  **Añadir Espaciado:** Se agregará un `SizedBox(height: 8)` entre los nuevos campos de texto para mejorar la legibilidad.
+### a. Capa de Datos
 
-### Diagrama de Componentes (Mermaid)
+1.  **`pokemon_card_repository.dart` (Interfaz):**
+    - Se añadirá un nuevo método al `abstract class PokemonCardRepository`:
+      ```dart
+      Future<List<PokemonCard>> searchCards({required String name, required int page});
+      ```
+
+2.  **`pokemon_card_repository_impl.dart` (Implementación):**
+    - Se implementará el nuevo método `searchCards`.
+    - Este método hará una llamada GET a `$_baseUrl/cards`.
+    - Utilizará el parámetro de consulta `q` de la API. El valor será `name:${name}*` para permitir búsquedas de prefijo (por ejemplo, "pika" encontrará "Pikachu").
+    - También incluirá los parámetros `page` y `pageSize` para la paginación.
+
+### b. Lógica de Negocio (BLoC)
+
+1.  **`pokemon_card_event.dart`:**
+    - Se creará un nuevo evento para manejar la búsqueda:
+      ```dart
+      final class CardsSearched extends PokemonCardEvent {
+        const CardsSearched(this.query);
+        final String query;
+
+        @override
+        List<Object> get props => [query];
+      }
+      ```
+
+2.  **`pokemon_card_bloc.dart`:**
+    - Se registrará un manejador para el evento `CardsSearched`.
+    - Este manejador (`_onCardsSearched`) hará lo siguiente:
+        - Reiniciará el contador de página `_currentPage = 1`.
+        - Limpiará la lista actual de cartas emitiendo un estado con una lista vacía y el estado `initial` para mostrar un indicador de carga.
+        - Llamará al nuevo método `_pokemonCardRepository.searchCards()` con la `query` del evento.
+        - Emitirá un nuevo estado `success` con las cartas encontradas.
+    - Se añadirá un `debounce` (similar al `throttleDroppable` existente) al manejador de eventos de búsqueda para evitar llamadas a la API en cada pulsación de tecla. Un `debounce` de 300ms es un buen punto de partida.
+
+### c. UI (Vista)
+
+1.  **`cards_view.dart`:**
+    - Se convertirá la `AppBar` en un widget con estado o se manejará su estado dentro de `_CardsViewState`.
+    - Se añadirá un `TextField` a la `AppBar`. Podría estar en el `title` o en el `actions`.
+    - Un `TextEditingController` gestionará el contenido del `TextField`.
+    - Se añadirá un `listener` al controlador. Cuando el texto cambie, se añadirá el evento `CardsSearched(newText)` al `PokemonCardBloc`.
+    - Se podría añadir un icono para limpiar el campo de búsqueda.
+
+### Diagrama de Flujo (Mermaid)
 
 ```mermaid
-graph TD
-    subgraph CardDetailView [CardDetailView]
-        direction TB
-        A[Column] --> B[Image];
-        A --> C[Text: name];
-        A --> D(Text: "HP: ...");
-        A --> E(Text: "Tipo: ...");
-    end
+sequenceDiagram
+    participant User
+    participant CardsView
+    participant PokemonCardBloc
+    participant PokemonCardRepository
+    participant PokemonTCG_API
 
-    style D fill:#c9f,stroke:#333,stroke-width:2px
-    style E fill:#c9f,stroke:#333,stroke-width:2px
+    User->>CardsView: Escribe en el TextField ("pika")
+    CardsView->>PokemonCardBloc: add(CardsSearched("pika"))
+    PokemonCardBloc->>PokemonCardBloc: Reinicia paginación y limpia la lista de cartas
+    PokemonCardBloc->>PokemonCardRepository: searchCards(name: "pika", page: 1)
+    PokemonCardRepository->>PokemonTCG_API: GET /cards?q=name:pika*&page=1
+    PokemonTCG_API-->>PokemonCardRepository: Devuelve JSON con resultados
+    PokemonCardRepository-->>PokemonCardBloc: Devuelve List<PokemonCard>
+    PokemonCardBloc->>CardsView: emit(State con nuevas cartas)
+    CardsView->>User: Muestra la lista de cartas encontradas
 ```
 
 ## 5. Resumen del Diseño
 
-El diseño consiste en agregar dos `Text` widgets a la `Column` existente en `CardDetailView` para mostrar los campos `hp` y `supertype` del objeto `PokemonCard`. Se manejarán los valores nulos y se aplicará un estilo de texto apropiado para una presentación clara y consistente, cumpliendo con la solicitud del usuario de manera mínima y enfocada.
+El diseño propone una solución integral y reactiva para la búsqueda de cartas. Se modificará la `AppBar` para incluir un `TextField`. La entrada del usuario activará un nuevo evento `CardsSearched` en el `PokemonCardBloc`, que, tras un `debounce`, llamará a un nuevo método en la capa de repositorio. Este método consultará la API de Pokémon TCG usando el parámetro de búsqueda por nombre. Finalmente, el BLoC emitirá un nuevo estado que la `CardsView` usará para mostrar los resultados, proporcionando una experiencia de usuario fluida y eficiente.
 
 ## 6. Referencias
 
-No se requirió investigación externa, ya que toda la información necesaria se obtuvo del análisis del código fuente existente.
+- **Documentación de la API de Pokémon TCG:** [https://docs.pokemontcg.io/api-reference/cards/search](https://docs.pokemontcg.io/api-reference/cards/search)
+- **Documentación de Flutter BLoC (Debounce):** [https://bloclibrary.dev/docs/recipes/debounce/](https://bloclibrary.dev/docs/recipes/debounce/)

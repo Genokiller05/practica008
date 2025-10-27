@@ -13,17 +13,34 @@ class CardsView extends StatefulWidget {
 
 class _CardsViewState extends State<CardsView> {
   final _scrollController = ScrollController();
+  final _textController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _textController.addListener(_onSearchChanged);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('PokéCard Dex')),
+      appBar: AppBar(
+        title: TextField(
+          controller: _textController,
+          decoration: InputDecoration(
+            hintText: 'Buscar por nombre...',
+            border: InputBorder.none,
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.clear),
+              onPressed: () {
+                _textController.clear();
+                context.read<PokemonCardBloc>().add(CardsRefreshed());
+              },
+            ),
+          ),
+        ),
+      ),
       body: BlocBuilder<PokemonCardBloc, PokemonCardState>(
         builder: (context, state) {
           switch (state.status) {
@@ -33,9 +50,9 @@ class _CardsViewState extends State<CardsView> {
               if (state.cards.isEmpty) {
                 return const Center(child: Text('No se encontraron cartas'));
               }
-              // El ListView.builder irá aquí
               return RefreshIndicator(
                 onRefresh: () async {
+                  _textController.clear();
                   context.read<PokemonCardBloc>().add(CardsRefreshed());
                 },
                 child: ListView.builder(
@@ -63,11 +80,18 @@ class _CardsViewState extends State<CardsView> {
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
+    _textController
+      ..removeListener(_onSearchChanged)
+      ..dispose();
     super.dispose();
   }
 
   void _onScroll() {
     if (_isBottom) context.read<PokemonCardBloc>().add(CardsFetched());
+  }
+
+  void _onSearchChanged() {
+    context.read<PokemonCardBloc>().add(CardsSearched(_textController.text));
   }
 
   bool get _isBottom {
