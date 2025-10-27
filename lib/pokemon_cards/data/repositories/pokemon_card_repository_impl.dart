@@ -30,9 +30,11 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
       if (response.statusCode == 200 && response.data != null) {
         final results = response.data['data'] as List;
         final cards = results
-            .map((cardData) =>
-                PokemonCardModel.fromJson(cardData as Map<String, dynamic>)
-                    .toEntity())
+            .map(
+              (cardData) => PokemonCardModel.fromJson(
+                cardData as Map<String, dynamic>,
+              ).toEntity(),
+            )
             .toList();
         return cards;
       } else {

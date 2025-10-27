@@ -8,9 +8,7 @@ class CardDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Card Detail'),
-      ),
+      appBar: AppBar(title: const Text('Card Detail')),
       body: BlocBuilder<CardDetailBloc, CardDetailState>(
         builder: (context, state) {
           switch (state.status) {
@@ -26,7 +24,20 @@ class CardDetailView extends StatelessWidget {
                   children: [
                     Image.network(state.card!.imageUrl),
                     const SizedBox(height: 16),
-                    Text(state.card!.name, style: Theme.of(context).textTheme.headlineMedium),
+                    Text(
+                      state.card!.name,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'HP: ${state.card!.hp ?? 'N/A'}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tipo: ${state.card!.supertype ?? 'Desconocido'}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ],
                 ),
               );

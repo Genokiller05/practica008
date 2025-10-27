@@ -10,9 +10,9 @@ class CardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => PokemonCardBloc(
-        pokemonCardRepository: PokemonCardRepositoryImpl(),
-      )..add(CardsFetched()),
+      create: (_) =>
+          PokemonCardBloc(pokemonCardRepository: PokemonCardRepositoryImpl())
+            ..add(CardsFetched()),
       child: const CardsView(),
     );
   }

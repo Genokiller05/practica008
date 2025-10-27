@@ -26,9 +26,5 @@ final class PokemonCardState extends Equatable {
   }
 
   @override
-  List<Object> get props => [
-    status,
-    cards,
-    hasReachedMax,
-  ];
+  List<Object> get props => [status, cards, hasReachedMax];
 }

@@ -32,7 +32,7 @@ class CardListItem extends StatelessWidget {
                 const Icon(Icons.error),
           ),
           title: Text(card.name),
-          subtitle: Text('HP: ${card.hp?? 'N/A'} - ${card.supertype?? ''}'),
+          subtitle: Text('HP: ${card.hp ?? 'N/A'} - ${card.supertype ?? ''}'),
           dense: true,
         ),
       ),

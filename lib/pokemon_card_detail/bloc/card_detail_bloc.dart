@@ -8,8 +8,8 @@ part 'card_detail_state.dart';
 
 class CardDetailBloc extends Bloc<CardDetailEvent, CardDetailState> {
   CardDetailBloc({required PokemonCardRepository pokemonCardRepository})
-      : _pokemonCardRepository = pokemonCardRepository,
-        super(const CardDetailState()) {
+    : _pokemonCardRepository = pokemonCardRepository,
+      super(const CardDetailState()) {
     on<CardDetailFetched>(_onCardDetailFetched);
   }
 
@@ -21,10 +21,7 @@ class CardDetailBloc extends Bloc<CardDetailEvent, CardDetailState> {
   ) async {
     try {
       final card = await _pokemonCardRepository.getCardById(event.id);
-      emit(state.copyWith(
-        status: CardDetailStatus.success,
-        card: card,
-      ));
+      emit(state.copyWith(status: CardDetailStatus.success, card: card));
     } catch (e) {
       print(e);
       emit(state.copyWith(status: CardDetailStatus.failure));
