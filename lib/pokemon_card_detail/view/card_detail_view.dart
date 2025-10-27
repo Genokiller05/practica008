@@ -18,27 +18,29 @@ class CardDetailView extends StatelessWidget {
               if (state.card == null) {
                 return const Center(child: Text('Card not found'));
               }
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Image.network(state.card!.imageUrl),
-                    const SizedBox(height: 16),
-                    Text(
-                      state.card!.name,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'HP: ${state.card!.hp ?? 'N/A'}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Tipo: ${state.card!.supertype ?? 'Desconocido'}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
+              return SingleChildScrollView(
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.network(state.card!.imageUrl),
+                      const SizedBox(height: 16),
+                      Text(
+                        state.card!.name,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'HP: ${state.card!.hp ?? 'N/A'}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Tipo: ${state.card!.supertype ?? 'Desconocido'}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  ),
                 ),
               );
             case CardDetailStatus.initial:
