@@ -12,7 +12,7 @@ class CardsPage extends StatelessWidget {
     return BlocProvider(
       create: (_) =>
           PokemonCardBloc(pokemonCardRepository: PokemonCardRepositoryImpl())
-            ..add(CardsFetched()),
+            ..add(CardsFetchedRandomly()),
       child: const CardsView(),
     );
   }

@@ -36,7 +36,12 @@ class CardDetailView extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Tipo: ${state.card!.supertype ?? 'Desconocido'}',
+                        'Supertype: ${state.card!.supertype ?? 'N/A'}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Tipo: ${state.card!.types?.join(', ') ?? 'N/A'}',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ],

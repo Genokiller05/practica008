@@ -9,6 +9,8 @@ sealed class PokemonCardEvent extends Equatable {
 
 final class CardsFetched extends PokemonCardEvent {}
 
+final class CardsFetchedRandomly extends PokemonCardEvent {}
+
 final class CardsRefreshed extends PokemonCardEvent {}
 
 final class CardsSearched extends PokemonCardEvent {
@@ -17,4 +19,12 @@ final class CardsSearched extends PokemonCardEvent {
 
   @override
   List<Object> get props => [query];
+}
+
+final class FilterChanged extends PokemonCardEvent {
+  const FilterChanged(this.newFilters);
+  final Set<String> newFilters;
+
+  @override
+  List<Object> get props => [newFilters];
 }

@@ -12,28 +12,37 @@ class CardListItem extends StatelessWidget {
     return InkWell(
       onTap: () => GoRouter.of(context).go('/card/${card.id}'),
       child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: ListTile(
-          leading: Image.network(
-            card.imageUrl,
-            width: 50,
-            fit: BoxFit.contain,
-            // Añadir un loading builder para una mejor experiencia de usuario
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-              return const SizedBox(
-                width: 50,
-                height: 50,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            },
-            // Añadir un error builder para fallos de red
-            errorBuilder: (context, error, stackTrace) =>
-                const Icon(Icons.error),
-          ),
-          title: Text(card.name),
-          subtitle: Text('HP: ${card.hp ?? 'N/A'} - ${card.supertype ?? ''}'),
-          dense: true,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 150,
+              child: Image.network(
+                card.imageUrl,
+                fit: BoxFit.contain,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return const Center(child: CircularProgressIndicator());
+                },
+                errorBuilder: (context, error, stackTrace) =>
+                    const Center(child: Icon(Icons.error)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Text(
+                card.name,
+                style: Theme.of(context).textTheme.titleMedium,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
+          ],
         ),
       ),
     );

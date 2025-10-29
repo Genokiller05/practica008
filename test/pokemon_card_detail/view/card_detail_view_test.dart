@@ -29,6 +29,7 @@ void main() {
           imageUrl: 'http://example.com/pikachu.png',
           hp: '60',
           supertype: 'Pokémon',
+          types: ['Water', 'Fire'],
         );
 
         when(() => cardDetailBloc.state).thenReturn(
@@ -45,7 +46,8 @@ void main() {
         // Verify that the card name, HP, and supertype are displayed.
         expect(find.text('Pikachu'), findsOneWidget);
         expect(find.text('HP: 60'), findsOneWidget);
-        expect(find.text('Tipo: Pokémon'), findsOneWidget);
+        expect(find.text('Supertype: Pokémon'), findsOneWidget);
+        expect(find.text('Tipo: Water, Fire'), findsOneWidget);
       });
     });
 

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:pokecard_dex/pokemon_cards/data/models/pokemon_card_model.dart';
 import 'package:pokecard_dex/pokemon_cards/domain/entities/pokemon_card.dart';
+import 'package:pokecard_dex/pokemon_cards/domain/repositories/exceptions.dart';
 import 'package:pokecard_dex/pokemon_cards/domain/repositories/pokemon_card_repository.dart';
 
 class PokemonCardRepositoryImpl implements PokemonCardRepository {
@@ -10,20 +11,27 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
 
   final Dio _dio;
   final String _baseUrl = 'https://api.pokemontcg.io/v2';
-  final String _apiKey = 'a8e7d77d-5dcd-48b3-a438-cfd08e7105ba';
+  final String _apiKey = '8609857d-4b72-42ee-a5d8-8be52865b6af';
 
   @override
   Future<List<PokemonCard>> getCards({
     required int page,
     int pageSize = 20,
+    List<String> types = const [],
   }) async {
     try {
+      String? query;
+      if (types.isNotEmpty) {
+        query = 'types:${types.join('|')}';
+      }
+
       final response = await _dio.get(
         '$_baseUrl/cards',
         queryParameters: {
           'page': page,
           'pageSize': pageSize,
           'orderBy': 'name',
+          if (query != null) 'q': query,
         },
       );
 
@@ -41,7 +49,9 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
         throw Exception('Failed to load Pokémon cards');
       }
     } on DioException catch (e) {
-      // Manejar errores específicos de Dio (ej. problemas de red)
+      if (e.response?.statusCode == 404) {
+        return [];
+      }
       throw Exception('Failed to load Pokémon cards: ${e.message}');
     }
   }
@@ -59,7 +69,9 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
         throw Exception('Failed to load Pokémon card');
       }
     } on DioException catch (e) {
-      // Manejar errores específicos de Dio (ej. problemas de red)
+      if (e.response?.statusCode == 404) {
+        throw CardNotFoundException();
+      }
       throw Exception('Failed to load Pokémon card: ${e.message}');
     }
   }
@@ -68,12 +80,18 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
   Future<List<PokemonCard>> searchCards({
     required String name,
     required int page,
+    List<String> types = const [],
   }) async {
     try {
+      String query = 'name:"$name"';
+      if (types.isNotEmpty) {
+        query += ' AND types:${types.join('|')}';
+      }
+
       final response = await _dio.get(
         '$_baseUrl/cards',
         queryParameters: {
-          'q': 'name:$name*',
+          'q': query,
           'page': page,
           'pageSize': 20,
           'orderBy': 'name',
@@ -94,8 +112,14 @@ class PokemonCardRepositoryImpl implements PokemonCardRepository {
         throw Exception('Failed to load Pokémon cards');
       }
     } on DioException catch (e) {
-      // Manejar errores específicos de Dio (ej. problemas de red)
+      if (e.response?.statusCode == 404) {
+        return [];
+      }
       throw Exception('Failed to load Pokémon cards: ${e.message}');
     }
   }
 }
+
+
+
+

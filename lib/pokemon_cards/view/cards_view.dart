@@ -15,6 +15,20 @@ class _CardsViewState extends State<CardsView> {
   final _scrollController = ScrollController();
   final _textController = TextEditingController();
 
+  final List<String> _pokemonTypes = [
+    'Colorless',
+    'Darkness',
+    'Dragon',
+    'Fairy',
+    'Fighting',
+    'Fire',
+    'Grass',
+    'Lightning',
+    'Metal',
+    'Psychic',
+    'Water',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -41,11 +55,58 @@ class _CardsViewState extends State<CardsView> {
           ),
         ),
       ),
+      drawer: Drawer(
+        child: BlocBuilder<PokemonCardBloc, PokemonCardState>(
+          builder: (context, state) {
+            return ListView(
+              children: [
+                DrawerHeader(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColor,
+                  ),
+                  child: const Text(
+                    'Filtro por tipo',
+                    style: TextStyle(color: Colors.white, fontSize: 24),
+                  ),
+                ),
+                ..._pokemonTypes.map(
+                  (type) => CheckboxListTile(
+                    title: Text(type),
+                    value: state.activeFilters.contains(type),
+                    onChanged: (bool? value) {
+                      final newFilters = Set<String>.from(state.activeFilters);
+                      if (value == true) {
+                        newFilters.add(type);
+                      } else {
+                        newFilters.remove(type);
+                      }
+                      context.read<PokemonCardBloc>().add(
+                        FilterChanged(newFilters),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
       body: BlocBuilder<PokemonCardBloc, PokemonCardState>(
         builder: (context, state) {
           switch (state.status) {
             case PokemonCardStatus.failure:
               return const Center(child: Text('Fallo al obtener las cartas'));
+            case PokemonCardStatus.randomSuccess:
+              return GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  childAspectRatio: 0.7,
+                ),
+                itemCount: state.cards.length,
+                itemBuilder: (BuildContext context, int index) {
+                  return CardListItem(card: state.cards[index]);
+                },
+              );
             case PokemonCardStatus.success:
               if (state.cards.isEmpty) {
                 return const Center(child: Text('No se encontraron cartas'));

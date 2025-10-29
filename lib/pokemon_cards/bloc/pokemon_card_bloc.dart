@@ -25,8 +25,8 @@ EventTransformer<E> debounceRestartable<E>(Duration duration) {
 
 class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
   PokemonCardBloc({required PokemonCardRepository pokemonCardRepository})
-    : _pokemonCardRepository = pokemonCardRepository,
-      super(const PokemonCardState()) {
+      : _pokemonCardRepository = pokemonCardRepository,
+        super(const PokemonCardState()) {
     on<CardsFetched>(
       _onCardsFetched,
       transformer: throttleDroppable(_throttleDuration),
@@ -39,11 +39,38 @@ class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
       _onCardsSearched,
       transformer: debounceRestartable(_debounceDuration),
     );
+    on<FilterChanged>(
+      _onFilterChanged,
+      transformer: debounceRestartable(_debounceDuration),
+    );
+    on<CardsFetchedRandomly>(
+      _onCardsFetchedRandomly,
+      transformer: throttleDroppable(_throttleDuration),
+    );
   }
 
   final PokemonCardRepository _pokemonCardRepository;
   int _currentPage = 1;
   String? _currentQuery;
+
+  Future<void> _onCardsFetchedRandomly(
+    CardsFetchedRandomly event,
+    Emitter<PokemonCardState> emit,
+  ) async {
+    try {
+      final cards = await _pokemonCardRepository.getCards(page: 1, pageSize: 100);
+      cards.shuffle();
+      final randomCards = cards.take(20).toList();
+      emit(
+        state.copyWith(
+          status: PokemonCardStatus.randomSuccess,
+          cards: randomCards,
+        ),
+      );
+    } catch (_) {
+      emit(state.copyWith(status: PokemonCardStatus.failure));
+    }
+  }
 
   Future<void> _onCardsFetched(
     CardsFetched event,
@@ -52,12 +79,10 @@ class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
     if (state.hasReachedMax) return;
     try {
       if (state.status == PokemonCardStatus.initial) {
-        final cards = _currentQuery == null
-            ? await _pokemonCardRepository.getCards(page: _currentPage)
-            : await _pokemonCardRepository.searchCards(
-                name: _currentQuery!,
-                page: _currentPage,
-              );
+        final cards = await _pokemonCardRepository.getCards(
+          page: _currentPage,
+          types: state.activeFilters.toList(),
+        );
         _currentPage++;
         return emit(
           state.copyWith(
@@ -68,12 +93,10 @@ class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
         );
       }
 
-      final cards = _currentQuery == null
-          ? await _pokemonCardRepository.getCards(page: _currentPage)
-          : await _pokemonCardRepository.searchCards(
-              name: _currentQuery!,
-              page: _currentPage,
-            );
+      final cards = await _pokemonCardRepository.getCards(
+        page: _currentPage,
+        types: state.activeFilters.toList(),
+      );
       _currentPage++;
       if (cards.isEmpty) {
         emit(state.copyWith(hasReachedMax: true));
@@ -97,19 +120,7 @@ class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
   ) async {
     _currentPage = 1;
     _currentQuery = null;
-    try {
-      final cards = await _pokemonCardRepository.getCards(page: _currentPage);
-      _currentPage++;
-      emit(
-        state.copyWith(
-          status: PokemonCardStatus.success,
-          cards: cards,
-          hasReachedMax: false,
-        ),
-      );
-    } catch (_) {
-      emit(state.copyWith(status: PokemonCardStatus.failure));
-    }
+    add(CardsFetchedRandomly());
   }
 
   Future<void> _onCardsSearched(
@@ -135,6 +146,7 @@ class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
       final cards = await _pokemonCardRepository.searchCards(
         name: event.query,
         page: _currentPage,
+        types: state.activeFilters.toList(),
       );
       _currentPage++;
       emit(
@@ -146,6 +158,26 @@ class PokemonCardBloc extends Bloc<PokemonCardEvent, PokemonCardState> {
       );
     } catch (_) {
       emit(state.copyWith(status: PokemonCardStatus.failure));
+    }
+  }
+
+  Future<void> _onFilterChanged(
+    FilterChanged event,
+    Emitter<PokemonCardState> emit,
+  ) async {
+    _currentPage = 1;
+    emit(
+      state.copyWith(
+        activeFilters: event.newFilters,
+        status: PokemonCardStatus.initial,
+        cards: [],
+        hasReachedMax: false,
+      ),
+    );
+    if (event.newFilters.isEmpty) {
+      add(CardsFetchedRandomly());
+    } else {
+      add(CardsFetched());
     }
   }
 }

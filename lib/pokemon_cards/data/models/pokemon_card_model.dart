@@ -7,6 +7,7 @@ class PokemonCardModel {
     required this.images,
     this.hp,
     this.supertype,
+    this.types,
   });
 
   factory PokemonCardModel.fromJson(Map<String, dynamic> json) {
@@ -16,6 +17,7 @@ class PokemonCardModel {
       images: CardImagesModel.fromJson(json['images'] as Map<String, dynamic>),
       hp: json['hp'] as String?,
       supertype: json['supertype'] as String?,
+      types: (json['types'] as List<dynamic>?)?.map((e) => e as String).toList(),
     );
   }
 
@@ -24,6 +26,7 @@ class PokemonCardModel {
   final CardImagesModel images;
   final String? hp;
   final String? supertype;
+  final List<String>? types;
 
   PokemonCard toEntity() {
     return PokemonCard(
@@ -32,6 +35,7 @@ class PokemonCardModel {
       imageUrl: images.large,
       hp: hp,
       supertype: supertype,
+      types: types,
     );
   }
 }

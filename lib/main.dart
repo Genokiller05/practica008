@@ -13,9 +13,9 @@ class App extends StatelessWidget {
     return MaterialApp.router(
       routerConfig: router,
       theme: ThemeData(
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF13B9FF)),
+        appBarTheme: const AppBarTheme(backgroundColor: Color.fromARGB(255, 19, 255, 113)),
         colorScheme: ColorScheme.fromSwatch(
-          accentColor: const Color(0xFF13B9FF),
+          accentColor: const Color.fromARGB(255, 227, 255, 19),
         ),
       ),
     );
